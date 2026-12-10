@@ -1,0 +1,23 @@
+{
+  "name": "gatling-ai-agent-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shopping assistant for the Gatling demo store, used to demo a performance gate run by a coding agent.",
+  "scripts": {
+    "dev": "tsx scripts/server.ts",
+    "start": "tsx scripts/server.ts",
+    "typecheck": "tsc --noEmit",
+    "probe": "node scripts/slo-probe.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vercel/node": "^5.0.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "tsx": "^4.19.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

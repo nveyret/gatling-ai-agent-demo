@@ -1,0 +1,78 @@
+# Fully agentic mode: label an issue "agent" and Claude Code runs the whole loop in CI, with nobody at a terminal:
+# write the Gatling test, push a branch, wait for the Vercel preview, run Gatling Enterprise, fix the app until the
+# gate passes, open a pull request. It reports progress as comments on the issue. A human merges.
+#
+# Repository secrets: ANTHROPIC_API_KEY, GATLING_ENTERPRISE_API_TOKEN (Configure role)
+name: Autonomous agent
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  agent:
+    if: github.event.label.name == 'agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: agent-issue-${{ github.event.issue.number }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      deployments: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GATLING_ENTERPRISE_API_TOKEN: ${{ secrets.GATLING_ENTERPRISE_API_TOKEN }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      AGENT_BRANCH: agent/issue-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create the agent branch
+        run: |
+          git config user.name "gatling-demo-agent"
+          git config user.email "gatling-demo-agent@users.noreply.github.com"
+          git switch -c "$AGENT_BRANCH"
+          gh issue comment "$ISSUE_NUMBER" --body "🤖 Agent started on branch \`$AGENT_BRANCH\`. Progress updates will be posted here."
+
+      - name: Run the agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            You are an autonomous coding agent running in CI (CI mode in CLAUDE.md). Nobody will answer questions:
+            make reasonable decisions, explain them in your issue comments and in the pull request.
+
+            Task: GitHub issue #${{ github.event.issue.number }}, "${{ github.event.issue.title }}".
+
+            ${{ github.event.issue.body }}
+
+            Follow "The agent loop" in CLAUDE.md from step 2. You are already on branch ${{ env.AGENT_BRANCH }}.
+            Post progress comments on issue #${{ github.event.issue.number }} with `gh issue comment`.
+          claude_args: |
+            --max-turns 150
+            --mcp-config .mcp.json
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(gh:*),Bash(cd gatling && ./mvnw:*),Bash(./mvnw:*),Bash(npx tsc:*),Bash(bash scripts/wait-preview.sh:*),Bash(node scripts/slo-probe.mjs:*),Bash(curl:*),Bash(sleep:*),mcp__gatling"
+
+      - name: Report a failed run
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "⚠️ The agent run stopped before the end. Logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

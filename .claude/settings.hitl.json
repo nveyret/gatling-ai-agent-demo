@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(cd gatling && ./mvnw:*)",
+      "Bash(./mvnw:*)",
+      "Bash(npx tsc:*)",
+      "Bash(bash scripts/wait-preview.sh:*)",
+      "Bash(curl:*)",
+      "Bash(sleep:*)",
+      "Bash(node scripts/slo-probe.mjs:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(cd gatling && ./mvnw -q gatling:enterpriseDeploy:*)",
+      "Bash(cd gatling && ./mvnw gatling:enterpriseDeploy:*)",
+      "Bash(./mvnw -q gatling:enterpriseDeploy:*)",
+      "Bash(./mvnw gatling:enterpriseDeploy:*)",
+      "mcp__gatling"
+    ]
+  },
+  "enableAllProjectMcpServers": true
+}

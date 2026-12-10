@@ -1,0 +1,362 @@
+[
+ {
+  "id": 0,
+  "name": "Pink Throwback Hip Bag",
+  "color": "Pink",
+  "price": 32,
+  "quantity": 1,
+  "imageSrc": "sm-bag-pink.webp",
+  "imageAlt": "Front of satchel with pink canvas body, matching straps and handle, drawstring top, and front zipper pouch."
+ },
+ {
+  "id": 1,
+  "name": "Black Earthen Bottle",
+  "color": "Black",
+  "price": 25,
+  "quantity": 1,
+  "imageSrc": "bottle-black.webp",
+  "imageAlt": "Tall slender porcelain bottle with natural clay textured body and cork stopper."
+ },
+ {
+  "id": 2,
+  "name": "White Nomad Tumbler",
+  "color": "White",
+  "price": 35,
+  "quantity": 1,
+  "imageSrc": "tumbler-white.webp",
+  "imageAlt": "Front of insulated tumbler with white powder-coated finish and leakproof sliding lid."
+ },
+ {
+  "id": 3,
+  "name": "Olive Machined Pen",
+  "color": "Olive",
+  "price": 35,
+  "quantity": 1,
+  "imageSrc": "pen-olive.webp",
+  "imageAlt": "Front of hand-machined aluminium pen with olive anodized body and knurled grip section."
+ },
+ {
+  "id": 4,
+  "name": "Charcoal Basic Tee",
+  "color": "Charcoal",
+  "price": 35,
+  "quantity": 1,
+  "imageSrc": "tee-charcoal.webp",
+  "imageAlt": "Front of short-sleeve crew neck cotton t-shirt in charcoal with a relaxed fit."
+ },
+ {
+  "id": 5,
+  "name": "Sand Zip Tote Basket",
+  "color": "Sand",
+  "price": 140,
+  "quantity": 1,
+  "imageSrc": "tote-sand.webp",
+  "imageAlt": "Front of tote basket with sand woven body, leather handles and full-length top zipper."
+ },
+ {
+  "id": 6,
+  "name": "Navy Focus Paper Refill",
+  "color": "Navy",
+  "price": 13,
+  "quantity": 1,
+  "imageSrc": "paper-navy.webp",
+  "imageAlt": "Front of refill pack of dot-grid paper sheets with navy edge stripe and recycled card cover."
+ },
+ {
+  "id": 7,
+  "name": "Gray Leather Long Wallet",
+  "color": "Gray",
+  "price": 75,
+  "quantity": 1,
+  "imageSrc": "wallet-gray.webp",
+  "imageAlt": "Front of long wallet in gray full-grain leather with six card slots and a zip coin pocket."
+ },
+ {
+  "id": 8,
+  "name": "Pink Artwork Tee",
+  "color": "Pink",
+  "price": 36,
+  "quantity": 1,
+  "imageSrc": "art-tee-pink.webp",
+  "imageAlt": "Front of relaxed cotton t-shirt in pink with a hand-drawn geometric print on the chest."
+ },
+ {
+  "id": 9,
+  "name": "Black Organize Basic Set",
+  "color": "Black",
+  "price": 149,
+  "quantity": 1,
+  "imageSrc": "organizer-black.webp",
+  "imageAlt": "Front of set of three desk trays in black recycled plastic that stack and nest."
+ },
+ {
+  "id": 10,
+  "name": "Olive Throwback Hip Bag",
+  "color": "Olive",
+  "price": 35,
+  "quantity": 1,
+  "imageSrc": "sm-bag-olive.webp",
+  "imageAlt": "Front of satchel with olive canvas body, matching straps and handle, drawstring top, and front zipper pouch."
+ },
+ {
+  "id": 11,
+  "name": "Charcoal Earthen Bottle",
+  "color": "Charcoal",
+  "price": 28,
+  "quantity": 1,
+  "imageSrc": "bottle-charcoal.webp",
+  "imageAlt": "Tall slender porcelain bottle with natural clay textured body and cork stopper."
+ },
+ {
+  "id": 12,
+  "name": "Sand Nomad Tumbler",
+  "color": "Sand",
+  "price": 38,
+  "quantity": 1,
+  "imageSrc": "tumbler-sand.webp",
+  "imageAlt": "Front of insulated tumbler with sand powder-coated finish and leakproof sliding lid."
+ },
+ {
+  "id": 13,
+  "name": "Navy Machined Pen",
+  "color": "Navy",
+  "price": 38,
+  "quantity": 1,
+  "imageSrc": "pen-navy.webp",
+  "imageAlt": "Front of hand-machined aluminium pen with navy anodized body and knurled grip section."
+ },
+ {
+  "id": 14,
+  "name": "Gray Basic Tee",
+  "color": "Gray",
+  "price": 38,
+  "quantity": 1,
+  "imageSrc": "tee-gray.webp",
+  "imageAlt": "Front of short-sleeve crew neck cotton t-shirt in gray with a relaxed fit."
+ },
+ {
+  "id": 15,
+  "name": "Pink Zip Tote Basket",
+  "color": "Pink",
+  "price": 150,
+  "quantity": 1,
+  "imageSrc": "tote-pink.webp",
+  "imageAlt": "Front of tote basket with pink woven body, leather handles and full-length top zipper."
+ },
+ {
+  "id": 16,
+  "name": "Black Focus Paper Refill",
+  "color": "Black",
+  "price": 16,
+  "quantity": 1,
+  "imageSrc": "paper-black.webp",
+  "imageAlt": "Front of refill pack of dot-grid paper sheets with black edge stripe and recycled card cover."
+ },
+ {
+  "id": 17,
+  "name": "White Leather Long Wallet",
+  "color": "White",
+  "price": 78,
+  "quantity": 1,
+  "imageSrc": "wallet-white.webp",
+  "imageAlt": "Front of long wallet in white full-grain leather with six card slots and a zip coin pocket."
+ },
+ {
+  "id": 18,
+  "name": "Olive Artwork Tee",
+  "color": "Olive",
+  "price": 39,
+  "quantity": 1,
+  "imageSrc": "art-tee-olive.webp",
+  "imageAlt": "Front of relaxed cotton t-shirt in olive with a hand-drawn geometric print on the chest."
+ },
+ {
+  "id": 19,
+  "name": "Charcoal Organize Basic Set",
+  "color": "Charcoal",
+  "price": 159,
+  "quantity": 1,
+  "imageSrc": "organizer-charcoal.webp",
+  "imageAlt": "Front of set of three desk trays in charcoal recycled plastic that stack and nest."
+ },
+ {
+  "id": 20,
+  "name": "Navy Throwback Hip Bag",
+  "color": "Navy",
+  "price": 38,
+  "quantity": 1,
+  "imageSrc": "sm-bag-navy.webp",
+  "imageAlt": "Front of satchel with navy canvas body, matching straps and handle, drawstring top, and front zipper pouch."
+ },
+ {
+  "id": 21,
+  "name": "Gray Earthen Bottle",
+  "color": "Gray",
+  "price": 31,
+  "quantity": 1,
+  "imageSrc": "bottle-gray.webp",
+  "imageAlt": "Tall slender porcelain bottle with natural clay textured body and cork stopper."
+ },
+ {
+  "id": 22,
+  "name": "Pink Nomad Tumbler",
+  "color": "Pink",
+  "price": 41,
+  "quantity": 1,
+  "imageSrc": "tumbler-pink.webp",
+  "imageAlt": "Front of insulated tumbler with pink powder-coated finish and leakproof sliding lid."
+ },
+ {
+  "id": 23,
+  "name": "Black Machined Pen",
+  "color": "Black",
+  "price": 41,
+  "quantity": 1,
+  "imageSrc": "pen-black.webp",
+  "imageAlt": "Front of hand-machined aluminium pen with black anodized body and knurled grip section."
+ },
+ {
+  "id": 24,
+  "name": "White Basic Tee",
+  "color": "White",
+  "price": 41,
+  "quantity": 1,
+  "imageSrc": "tee-white.webp",
+  "imageAlt": "Front of short-sleeve crew neck cotton t-shirt in white with a relaxed fit."
+ },
+ {
+  "id": 25,
+  "name": "Olive Zip Tote Basket",
+  "color": "Olive",
+  "price": 160,
+  "quantity": 1,
+  "imageSrc": "tote-olive.webp",
+  "imageAlt": "Front of tote basket with olive woven body, leather handles and full-length top zipper."
+ },
+ {
+  "id": 26,
+  "name": "Charcoal Focus Paper Refill",
+  "color": "Charcoal",
+  "price": 19,
+  "quantity": 1,
+  "imageSrc": "paper-charcoal.webp",
+  "imageAlt": "Front of refill pack of dot-grid paper sheets with charcoal edge stripe and recycled card cover."
+ },
+ {
+  "id": 27,
+  "name": "Sand Leather Long Wallet",
+  "color": "Sand",
+  "price": 81,
+  "quantity": 1,
+  "imageSrc": "wallet-sand.webp",
+  "imageAlt": "Front of long wallet in sand full-grain leather with six card slots and a zip coin pocket."
+ },
+ {
+  "id": 28,
+  "name": "Navy Artwork Tee",
+  "color": "Navy",
+  "price": 42,
+  "quantity": 1,
+  "imageSrc": "art-tee-navy.webp",
+  "imageAlt": "Front of relaxed cotton t-shirt in navy with a hand-drawn geometric print on the chest."
+ },
+ {
+  "id": 29,
+  "name": "Gray Organize Basic Set",
+  "color": "Gray",
+  "price": 169,
+  "quantity": 1,
+  "imageSrc": "organizer-gray.webp",
+  "imageAlt": "Front of set of three desk trays in gray recycled plastic that stack and nest."
+ },
+ {
+  "id": 30,
+  "name": "Black Throwback Hip Bag",
+  "color": "Black",
+  "price": 41,
+  "quantity": 1,
+  "imageSrc": "sm-bag-black.webp",
+  "imageAlt": "Front of satchel with black canvas body, matching straps and handle, drawstring top, and front zipper pouch."
+ },
+ {
+  "id": 31,
+  "name": "White Earthen Bottle",
+  "color": "White",
+  "price": 34,
+  "quantity": 1,
+  "imageSrc": "bottle-white.webp",
+  "imageAlt": "Tall slender porcelain bottle with natural clay textured body and cork stopper."
+ },
+ {
+  "id": 32,
+  "name": "Olive Nomad Tumbler",
+  "color": "Olive",
+  "price": 44,
+  "quantity": 1,
+  "imageSrc": "tumbler-olive.webp",
+  "imageAlt": "Front of insulated tumbler with olive powder-coated finish and leakproof sliding lid."
+ },
+ {
+  "id": 33,
+  "name": "Charcoal Machined Pen",
+  "color": "Charcoal",
+  "price": 44,
+  "quantity": 1,
+  "imageSrc": "pen-charcoal.webp",
+  "imageAlt": "Front of hand-machined aluminium pen with charcoal anodized body and knurled grip section."
+ },
+ {
+  "id": 34,
+  "name": "Sand Basic Tee",
+  "color": "Sand",
+  "price": 44,
+  "quantity": 1,
+  "imageSrc": "tee-sand.webp",
+  "imageAlt": "Front of short-sleeve crew neck cotton t-shirt in sand with a relaxed fit."
+ },
+ {
+  "id": 35,
+  "name": "Navy Zip Tote Basket",
+  "color": "Navy",
+  "price": 170,
+  "quantity": 1,
+  "imageSrc": "tote-navy.webp",
+  "imageAlt": "Front of tote basket with navy woven body, leather handles and full-length top zipper."
+ },
+ {
+  "id": 36,
+  "name": "Gray Focus Paper Refill",
+  "color": "Gray",
+  "price": 22,
+  "quantity": 1,
+  "imageSrc": "paper-gray.webp",
+  "imageAlt": "Front of refill pack of dot-grid paper sheets with gray edge stripe and recycled card cover."
+ },
+ {
+  "id": 37,
+  "name": "Pink Leather Long Wallet",
+  "color": "Pink",
+  "price": 84,
+  "quantity": 1,
+  "imageSrc": "wallet-pink.webp",
+  "imageAlt": "Front of long wallet in pink full-grain leather with six card slots and a zip coin pocket."
+ },
+ {
+  "id": 38,
+  "name": "Black Artwork Tee",
+  "color": "Black",
+  "price": 45,
+  "quantity": 1,
+  "imageSrc": "art-tee-black.webp",
+  "imageAlt": "Front of relaxed cotton t-shirt in black with a hand-drawn geometric print on the chest."
+ },
+ {
+  "id": 39,
+  "name": "White Organize Basic Set",
+  "color": "White",
+  "price": 179,
+  "quantity": 1,
+  "imageSrc": "organizer-white.webp",
+  "imageAlt": "Front of set of three desk trays in white recycled plastic that stack and nest."
+ }
+]
