@@ -8,6 +8,8 @@ the catalog with an LLM.
 - `api/assistant.ts`: `POST /api/assistant` with `{ "question": "..." }`. Returns the answer plus LLM telemetry:
   headers `x-llm-ttft-ms`, `x-llm-input-tokens`, `x-llm-output-tokens`, `x-llm-model`, and the same data in the JSON body.
 - `api/health.ts`: `GET /api/health`.
+- `public/index.html`: the page of the assistant.
+- `test/`: functional tests (`npm test`). Keep them green.
 - `lib/assistant.ts`: prompt building, product selection, model choice, output limits. **The application code you change.**
 - `lib/catalog.ts`: reads the catalog from https://api-ecomm.gatling.io (bundled fallback in `data/`).
 - `lib/llm.ts`: LLM provider client. Treat it as a third-party SDK: **do not modify it.** It runs a deterministic
@@ -15,6 +17,7 @@ the catalog with an LLM.
   and the small model is faster than the large one.
 - `gatling/`: Gatling load tests (Java SDK, Maven wrapper). Empty at the start.
 - `scripts/wait-preview.sh`: waits for the Vercel preview of a commit and prints its URL.
+- `.github/workflows/gate.yml`: the checks of a pull request, "Functional tests" and "Performance gate".
 - `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
 
 Every pushed branch gets a Vercel preview deployment. `main` is production.

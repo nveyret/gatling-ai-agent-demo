@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { min-height: 100vh; background: #0d0b0e; color: #fff; font: 20px/1.5 Inter, system-ui, sans-serif; display: grid; place-items: center; padding: 32px 20px }
+  main { width: 100%; max-width: 760px }
+  h1 { font-size: 40px; line-height: 1.2; margin-bottom: 8px }
+  .intro { color: #b5b0b8; margin-bottom: 32px }
+  form { display: flex; gap: 12px }
+  input { flex: 1; min-width: 0; padding: 16px 18px; font: inherit; color: #fff; background: #1a171c; border: 1px solid #4a454e }
+  button { padding: 16px 28px; font: inherit; font-weight: 600; color: #0d0b0e; background: #ff9e2a; border: 0; cursor: pointer }
+  button:disabled { opacity: .5; cursor: default }
+  input:focus-visible, button:focus-visible { outline: 2px solid #ff9e2a; outline-offset: 2px }
+  .reply { min-height: 170px; margin-top: 24px; padding: 24px; background: #1a171c; border: 1px solid #2e2a31 }
+  .time { margin-top: 16px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums }
+  .note { margin-top: 20px; font-size: 15px; color: #b5b0b8 }
+  @media (max-width: 520px) { form { flex-direction: column } h1 { font-size: 32px } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shopping assistant</h1>
+  <p class="intro">Ask anything about our store.</p>
+  <form id="form">
+    <input id="question" aria-label="Your question" maxlength="500" required value="Can you suggest a gift for a friend?">
+    <button id="ask">Ask</button>
+  </form>
+  <div class="reply">
+    <p id="answer" aria-live="polite">Your answer will appear here.</p>
+    <p class="time" id="time"></p>
+  </div>
+  <p class="note">Demo app for the Gatling performance gate. <span id="provider"></span></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  fetch("/api/health").then((r) => r.json()).then((h) => {
+    if (h.llmProvider === "mock") $("provider").textContent = "The LLM is simulated.";
+  }).catch(() => {});
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const start = performance.now();
+    const show = () => { $("time").textContent = ((performance.now() - start) / 1000).toFixed(1) + " s"; };
+    $("ask").disabled = true;
+    $("answer").textContent = "Thinking...";
+    const timer = setInterval(show, 100);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: $("question").value }),
+      });
+      const body = await res.json();
+      $("answer").textContent = res.ok ? body.answer : body.error;
+    } catch {
+      $("answer").textContent = "The assistant did not answer. Try again.";
+    } finally {
+      clearInterval(timer);
+      show();
+      $("ask").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
