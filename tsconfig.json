@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["api", "lib", "scripts", "data"]
+  "include": ["api", "lib", "scripts", "data", "test"]
 }
