@@ -91,6 +91,10 @@ human talks to you in Claude Code, follow "The agent loop" below.
    the list of product types. Make the token budget hold for the longest question the API accepts.
 4. Run `npm run slo:check` until all limits are OK: it measures the app on this machine. Then run `npm run typecheck` and
    `npm test`. Make one commit and push it to the branch of the pull request. Never finish without a push.
+   Your shell accepts only these commands, one per call, without `;`, `&&` or `|`: `npm run slo:check`,
+   `npm run typecheck`, `npm test`, `git status`, `git diff`, `git log`, `git show`, `git add`, `git commit -m "..."`,
+   `git push`, `gh pr view`, `gh pr comment`, `ls` and `cat`. Use Read, Edit and Write for the files.
+   If a command is refused, only that command is: use one of the list instead, and go on.
 5. Post one short comment on the pull request with `gh pr comment`: the cause, the fix, the numbers you expect.
    Do not start a Gatling run: the push starts the gate again.
 
