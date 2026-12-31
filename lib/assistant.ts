@@ -4,7 +4,7 @@ import { getCatalog } from "./catalog";
 import { complete, LlmResult } from "./llm";
 
 // Model used for every question. The small one keeps the time to first token low with the whole catalog in the prompt.
-const MODEL_TIER = "small" as const;
+const MODEL_TIER = "large" as const;
 
 // Longest answer the model may write: decode time grows with every output token.
 const MAX_OUTPUT_TOKENS = 200;
