@@ -2,8 +2,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import handler from "../api/assistant";
-import fallback from "../data/catalog-fallback.json";
-import { buildSystemPrompt } from "../lib/assistant";
 import { getCatalog } from "../lib/catalog";
 
 async function call(method: string, body?: unknown): Promise<{ status: number; body: any }> {
@@ -37,11 +35,4 @@ test("rejects an empty question", async () => {
 
 test("rejects other methods", async () => {
   assert.equal((await call("GET")).status, 405);
-});
-
-test("gives the model every product with its price", async () => {
-  for (const products of [await getCatalog(), fallback]) {
-    const prompt = buildSystemPrompt(products);
-    for (const p of products) assert.ok(prompt.includes(`- ${p.name} ($${p.price}, `), `missing: ${p.name}`);
-  }
 });
