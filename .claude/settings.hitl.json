@@ -22,9 +22,7 @@
       "Bash(npm run typecheck:*)",
       "Bash(npm run slo:check:*)",
       "Bash(bash scripts/wait-preview.sh:*)",
-      "Bash(curl:*)",
       "Bash(sleep:*)",
-      "Bash(node scripts/slo-probe.mjs:*)",
       "mcp__gatling__locations_read_all",
       "mcp__gatling__packages_read_all",
       "mcp__gatling__runs_read_all",
@@ -53,6 +51,10 @@
       "mcp__gatling__runs_create_public_link",
       "mcp__gatling__source_repositories_create_one",
       "mcp__gatling__source_repositories_delete_one"
+    ],
+    "deny": [
+      "Bash(curl:*)",
+      "Bash(node scripts/slo-probe.mjs:*)"
     ],
     "defaultMode": "acceptEdits"
   },
