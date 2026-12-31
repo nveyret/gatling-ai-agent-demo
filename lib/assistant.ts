@@ -5,7 +5,7 @@ import { complete, LlmResult } from "./llm";
 
 // The large model spends about 600 ms before it reads any input: it cannot give a first token in
 // 800 ms with the catalog in the prompt.
-const MODEL_TIER = "small" as const;
+const MODEL_TIER = "large" as const;
 
 // Hard stop on the answer length. The prompt asks for less, so answers should not be cut.
 const MAX_OUTPUT_TOKENS = 200;
