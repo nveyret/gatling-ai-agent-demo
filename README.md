@@ -19,7 +19,7 @@ LLM performance gate passes, and opens a pull request.
 3. Write and deploy the Gatling test (see `CLAUDE.md`), then save its ID in the repository variable `GATLING_SIMULATION_ID`.
 4. Install the Claude GitHub App and save the secret `CLAUDE_CODE_OAUTH_TOKEN` (`/install-github-app` in Claude Code does both).
 5. In Settings, Actions, General, allow GitHub Actions to create and approve pull requests.
-6. On `main`, require one approval and the checks "Functional tests" and "Performance gate".
+6. On `main`, require a pull request (no approval) and the checks "Functional tests" and "Performance gate".
 7. Set the repository variable `AGENT_LOOP` to `on`. Delete it to stop the gate and the agents.
 
 The response times of the default LLM are simulated. Only run load tests against systems you have permission to test.

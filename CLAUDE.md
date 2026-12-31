@@ -10,7 +10,8 @@ the catalog with an LLM.
 - `api/health.ts`: `GET /api/health`.
 - `public/index.html`: the page of the assistant.
 - `test/`: functional tests (`npm test`). Keep them green.
-- `lib/assistant.ts`: prompt building, product selection, model choice, output limits. **The application code you change.**
+- `lib/assistant.ts`: prompt building, product selection, model choice (`MODEL_TIER`), output limits.
+  **The application code you change.** Keep the model choice in the `MODEL_TIER` constant.
 - `lib/catalog.ts`: reads the catalog from https://api-ecomm.gatling.io (bundled fallback in `data/`).
 - `lib/llm.ts`: LLM provider client. Treat it as a third-party SDK: **do not modify it.** It runs a deterministic
   latency model of a hosted LLM: time to first token grows with input tokens, decode time grows with output tokens,
@@ -18,6 +19,7 @@ the catalog with an LLM.
 - `gatling/`: Gatling load tests (Java SDK, Maven wrapper). Empty at the start.
 - `scripts/wait-preview.sh`: waits until the Vercel preview of a branch serves a commit, and prints its URL.
 - `.github/workflows/pull-request.yml`: the checks and the agents of a pull request.
+- `scripts/slo-check.ts`: quick check of the SLOs on this machine, without load (`npm run slo:check`).
 - `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
 
 Every pushed branch gets a Vercel preview deployment. `main` is production.
@@ -60,25 +62,30 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 ## Autonomous pull requests
 
 `.github/workflows/pull-request.yml` runs on each pull request to `main`: functional tests, then the performance gate
-(the Gatling test above, on Gatling Enterprise, against the preview). Nobody is at a keyboard. In this mode, these rules
-replace "The agent loop" below.
+(the Gatling test above, on Gatling Enterprise, against the preview). A pull request that changes only the app is then fixed,
+reviewed and merged by agents. Any other one is left to a human. These rules are for the agents the workflow starts. If a
+human talks to you in Claude Code, follow "The agent loop" below.
 
-**Role "fix"**, when the gate failed:
+**Role "fix"**, when the gate failed or the review asks for a change:
 
 1. Read the failed run with the Gatling MCP server, the diff of the pull request, and `lib/`.
 2. Keep the intent of the pull request. If it wants a larger model, keep the larger model and make it fit the SLOs.
    Undoing the change is not a fix.
-3. Change only `lib/` (not `lib/llm.ts`), `api/` or `public/`. The latency model in `lib/llm.ts` tells you if a fix is enough:
-   compute the worst time to first token and response time before you push. Keep 300 ms of margin on the response time
-   for the network.
-4. Run `npm run typecheck` and `npm test`. Make one commit and push it to the branch of the pull request.
+3. Change only `lib/` (not `lib/llm.ts`), `api/` or `public/`. Prefer the smallest change to the existing functions.
+   Change what is sent to the model, not how questions are understood: no price filter, no list of synonyms.
+   The prompt can hold fewer products, but never none: keep the ones that match the question best, with their prices, and
+   the list of product types. Make the token budget hold for the longest question the API accepts.
+4. Run `npm run slo:check` until all limits are OK: it measures the app on this machine. Then run `npm run typecheck` and
+   `npm test`. Make one commit and push it to the branch of the pull request. Never finish without a push.
 5. Post one short comment on the pull request with `gh pr comment`: the cause, the fix, the numbers you expect.
    Do not start a Gatling run: the push starts the gate again.
 
 **Role "review"**, when both checks passed:
 
-- Approve only if the change does what the title says, the code is correct and readable, and it treats all requests the
-  same way: nothing that detects a load test, no canned or empty answers.
+- Reject if the change does not do what the title says, gives customers wrong or empty answers, or does not treat all
+  requests the same way: nothing that detects a load test, no canned answers.
+- Do not reject for speed: the performance gate has measured it. Do not reject for style, or for an improvement that can
+  wait: write it in the summary as a remark. Fewer products in the prompt and shorter answers are accepted trade-offs.
 - The summary is posted on the pull request: 3 sentences at most, with the reason for the decision.
 - The workflow approves and merges. Do not do it yourself.
 
