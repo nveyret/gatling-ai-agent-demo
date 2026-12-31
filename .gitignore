@@ -2,3 +2,4 @@ node_modules
 .vercel
 .env*
 gatling/target
+.DS_Store

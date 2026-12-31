@@ -16,7 +16,7 @@ the catalog with an LLM.
   latency model of a hosted LLM: time to first token grows with input tokens, decode time grows with output tokens,
   and the small model is faster than the large one.
 - `gatling/`: Gatling load tests (Java SDK, Maven wrapper). Empty at the start.
-- `scripts/wait-preview.sh`: waits for the Vercel preview of a commit and prints its URL.
+- `scripts/wait-preview.sh`: waits until the Vercel preview of a branch serves a commit, and prints its URL.
 - `.github/workflows/tests.yml`: the "Functional tests" check of a pull request.
 - `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
 
@@ -62,8 +62,9 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 Only when a human asks for it. Do not write a new Gatling test and do not run the agent loop for this task.
 
 - One new workflow, `.github/workflows/gate.yml`, on pull requests to `main`, with one job named `Performance gate`.
-- Wait for the Vercel preview with `scripts/wait-preview.sh`. Give it the head commit of the pull request
-  (`github.event.pull_request.head.sha`), not the merge commit. It needs `GH_TOKEN` and the `deployments: read` permission.
+- Wait for the Vercel preview with `scripts/wait-preview.sh <commit> <branch>`. Give it the head commit of the pull
+  request (`github.event.pull_request.head.sha`), not the merge commit, and its branch (`github.head_ref`), both through
+  environment variables. It needs no token.
 - Run the test with `gatling/enterprise-action@v1`: token in the secret `GATLING_ENTERPRISE_API_TOKEN`, test ID in the
   variable `GATLING_SIMULATION_ID`, and `extra_system_properties` set to a JSON object with the preview URL as `baseUrl`.
 - The job fails when the run fails. Give it the smallest permissions that work, and a 20-minute timeout.
@@ -79,7 +80,7 @@ fix the app, push, and let the checks run. Do not open another pull request.
    - CI mode: the branch is already checked out.
 2. Write the Gatling test for the SLOs above. Compile it.
 3. Commit and push the branch. Deploy the Gatling test to Gatling Enterprise.
-4. Get the preview URL: `bash scripts/wait-preview.sh` (it waits for the deployment of `HEAD`).
+4. Get the preview URL: `bash scripts/wait-preview.sh`. It waits until the preview of the current branch serves `HEAD`.
 5. Start the test on Gatling Enterprise against that URL and read the results.
 6. If the gate fails: find the cause in the run results and in `lib/assistant.ts`, fix the app, run `npx tsc --noEmit`,
    commit, push, wait for the new preview, run the test again. Stop after 3 failed fix attempts and ask a human.
