@@ -17,7 +17,7 @@ the catalog with an LLM.
   and the small model is faster than the large one.
 - `gatling/`: Gatling load tests (Java SDK, Maven wrapper). Empty at the start.
 - `scripts/wait-preview.sh`: waits for the Vercel preview of a commit and prints its URL.
-- `.github/workflows/gate.yml`: the checks of a pull request, "Functional tests" and "Performance gate".
+- `.github/workflows/tests.yml`: the "Functional tests" check of a pull request.
 - `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
 
 Every pushed branch gets a Vercel preview deployment. `main` is production.
@@ -38,7 +38,7 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 
 ## Gatling test conventions
 
-- Java SDK, test class `assistant.AssistantGateSimulation` in `gatling/src/test/java/assistant/`.
+- Java SDK, test class `assistant.AssistantSimulation` in `gatling/src/test/java/assistant/`.
 - Target: `System.getProperty("baseUrl", "https://gatling-ai-agent-demo.vercel.app")`.
 - Per-request SLOs become checks (status 200, `x-llm-ttft-ms` header, `usage.input_tokens`).
   Global SLOs become assertions (p95 on the "Ask assistant" request, failed requests percentage).
@@ -49,18 +49,33 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 ## Gatling Enterprise
 
 - Deploy: `cd gatling && ./mvnw -q gatling:enterpriseDeploy`. It packages the Gatling test and creates or updates the
-  test `Shopping assistant gate` on the managed location `Europe - Paris` (see `gatling/.gatling/package.conf`,
+  test `Shopping assistant load test` on the managed location `Europe - Paris` (see `gatling/.gatling/package.conf`,
   do not change it). The API token comes from the `GATLING_ENTERPRISE_API_TOKEN` environment variable.
 - **Deploy again after every change to the Gatling test.** App changes only need a push and a new preview.
-- Run: with the Gatling MCP server, find the test `Shopping assistant gate` and start it with the system property
+- Run: with the Gatling MCP server, find the test `Shopping assistant load test` and start it with the system property
   `baseUrl` set to the preview URL of the commit you just pushed.
 - Poll the run status every 30 seconds until it ends. Then read the assertions, the request stats and the run logs
   (check errors).
 
+## Performance gate in CI
+
+Only when a human asks for it. Do not write a new Gatling test and do not run the agent loop for this task.
+
+- One new workflow, `.github/workflows/gate.yml`, on pull requests to `main`, with one job named `Performance gate`.
+- Wait for the Vercel preview with `scripts/wait-preview.sh`. Give it the head commit of the pull request
+  (`github.event.pull_request.head.sha`), not the merge commit. It needs `GH_TOKEN` and the `deployments: read` permission.
+- Run the test with `gatling/enterprise-action@v1`: token in the secret `GATLING_ENTERPRISE_API_TOKEN`, test ID in the
+  variable `GATLING_SIMULATION_ID`, and `extra_system_properties` set to a JSON object with the preview URL as `baseUrl`.
+- The job fails when the run fails. Give it the smallest permissions that work, and a 20-minute timeout.
+- Branch `ci/performance-gate`, then open a pull request. A human makes the check required and merges.
+
+When the gate blocks an existing pull request: work on its branch, read the failed run with the Gatling MCP server,
+fix the app, push, and let the checks run. Do not open another pull request.
+
 ## The agent loop
 
 1. Work on a branch, never on `main`.
-   - Local mode: create `perf/assistant-gate` if you are on `main`.
+   - Local mode: create `perf/assistant-load-test` if you are on `main`.
    - CI mode: the branch is already checked out.
 2. Write the Gatling test for the SLOs above. Compile it.
 3. Commit and push the branch. Deploy the Gatling test to Gatling Enterprise.
