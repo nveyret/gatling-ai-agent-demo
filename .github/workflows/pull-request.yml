@@ -1,0 +1,198 @@
+# What happens on every pull request to main, with nobody at a keyboard:
+#   1. Functional tests and Performance gate (Gatling Enterprise, against the Vercel preview).
+#   2. The gate fails: an agent reads the run, fixes the app and pushes to the same branch. Back to 1, 3 times at most.
+#   3. Both checks pass: a second agent reviews the change. If it accepts, the pull request is approved and merged.
+#
+# Agents cannot change the rules: a pull request that touches anything else than the app is left to a human.
+#
+# Repository variables: AGENT_LOOP ("on" to enable the gate and the agents), GATLING_SIMULATION_ID (ID of the test)
+# Repository secrets:   GATLING_ENTERPRISE_API_TOKEN, and CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY
+# Also needed: the Claude GitHub App on the repository, and "Allow GitHub Actions to create and approve pull requests".
+name: Pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+# A new commit waits for the end of the previous run, so an agent is never stopped halfway.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  HEAD_BRANCH: ${{ github.head_ref }}
+
+jobs:
+  functional-tests:
+    name: Functional tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  performance-gate:
+    name: Performance gate
+    if: vars.AGENT_LOOP == 'on' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      run_id: ${{ steps.gatling.outputs.run_id }}
+    steps:
+      # The scripts of main, not those of the pull request.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Wait for the Vercel preview
+        id: preview
+        run: |
+          url=$(bash scripts/wait-preview.sh "$HEAD_SHA" "$HEAD_BRANCH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Run the Gatling test on Gatling Enterprise
+        id: gatling
+        uses: gatling/enterprise-action@v1
+        with:
+          api_token: ${{ secrets.GATLING_ENTERPRISE_API_TOKEN }}
+          simulation_id: ${{ vars.GATLING_SIMULATION_ID }}
+          title: "Pull request ${{ github.event.pull_request.number }}"
+          extra_system_properties: '{"baseUrl": "${{ steps.preview.outputs.url }}"}'
+      - name: Post the result on the pull request
+        if: always() && steps.gatling.outputs.run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.gatling.outcome }}
+          ASSERTIONS: ${{ steps.gatling.outputs.run_assertions }}
+          REPORT: ${{ steps.gatling.outputs.reports_url }}
+        run: |
+          if [ "$OUTCOME" = success ]; then title="✅ Performance gate passed"; else title="❌ Performance gate failed"; fi
+          {
+            echo "### $title"
+            echo
+            echo "| Limit | Measured | Result |"
+            echo "|---|---|---|"
+            jq -r '.[] | "| \(.message) | \(.actualValue // "-") | \(if .succeed then "✅" else "❌" end) |"' <<< "${ASSERTIONS:-[]}"
+            echo
+            echo "Commit \`${HEAD_SHA:0:7}\`. [Open the run on Gatling Enterprise]($REPORT)"
+          } > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+
+  agent-fix:
+    name: Agent fixes the app
+    needs: performance-gate
+    # Only when a Gatling run failed, not when the preview or the setup is broken.
+    if: always() && needs.performance-gate.result == 'failure' && needs.performance-gate.outputs.run_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Stop after 3 fixes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fixes=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --jq '[.[] | select(.commit.author.name == "claude[bot]")] | length')
+          if [ "$fixes" -ge 3 ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "The gate still fails after 3 fixes. A human has to look at it."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Fix the app
+        uses: anthropics/claude-code-action@v1
+        env:
+          GATLING_ENTERPRISE_API_TOKEN: ${{ secrets.GATLING_ENTERPRISE_API_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The push of a fix starts this workflow again, as claude[bot].
+          allowed_bots: "claude"
+          prompt: |
+            The performance gate failed on pull request ${{ github.event.pull_request.number }}.
+            The Gatling Enterprise run is ${{ needs.performance-gate.outputs.run_id }}.
+            Follow "Autonomous pull requests" in CLAUDE.md, role "fix". Nobody will answer questions.
+          claude_args: |
+            --max-turns 60
+            --permission-mode dontAsk
+            --mcp-config .mcp.json
+            --allowedTools "Read,Edit,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(npm test:*),Bash(npm run typecheck:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__gatling__runs_read_one,mcp__gatling__runs_read_status,mcp__gatling__runs_read_report_requests,mcp__gatling__runs_read_report_groups,mcp__gatling__runs_read_run_logs"
+
+  agent-review:
+    name: Agent reviews and merges
+    needs: [functional-tests, performance-gate]
+    # Runs only when both checks passed: a skipped or failed check skips this job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check that only the app changed
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          other=$(grep -vE '^(lib|api|public)/' <<< "$files" || true)
+          other+=$(grep -xF 'lib/llm.ts' <<< "$files" || true)
+          if [ -n "$other" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "This pull request changes more than the app, so a human has to review it."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Review the change
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_bots: "claude"
+          prompt: |
+            Review pull request ${{ github.event.pull_request.number }}. Its changes: git diff origin/main...HEAD
+            Follow "Autonomous pull requests" in CLAUDE.md, role "review".
+          claude_args: |
+            --max-turns 30
+            --permission-mode dontAsk
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*)"
+            --json-schema '{"type":"object","properties":{"approve":{"type":"boolean"},"summary":{"type":"string"}},"required":["approve","summary"]}'
+      - name: Approve and merge
+        env:
+          REVIEW: ${{ steps.review.outputs.structured_output }}
+        run: |
+          jq -r '.summary // "The review did not finish. A human has to look at it."' <<< "${REVIEW:-{\}}" > review.md
+          if [ "$(jq -r '.approve // false' <<< "${REVIEW:-{\}}")" != true ]; then
+            gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --request-changes --body-file review.md
+            exit 1
+          fi
+          gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --approve --body-file review.md
+          # Merges the reviewed commit only: a newer commit goes through the checks first.
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"

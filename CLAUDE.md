@@ -17,7 +17,7 @@ the catalog with an LLM.
   and the small model is faster than the large one.
 - `gatling/`: Gatling load tests (Java SDK, Maven wrapper). Empty at the start.
 - `scripts/wait-preview.sh`: waits until the Vercel preview of a branch serves a commit, and prints its URL.
-- `.github/workflows/tests.yml`: the "Functional tests" check of a pull request.
+- `.github/workflows/pull-request.yml`: the checks and the agents of a pull request.
 - `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
 
 Every pushed branch gets a Vercel preview deployment. `main` is production.
@@ -57,21 +57,30 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 - Poll the run status every 30 seconds until it ends. Then read the assertions, the request stats and the run logs
   (check errors).
 
-## Performance gate in CI
+## Autonomous pull requests
 
-Only when a human asks for it. Do not write a new Gatling test and do not run the agent loop for this task.
+`.github/workflows/pull-request.yml` runs on each pull request to `main`: functional tests, then the performance gate
+(the Gatling test above, on Gatling Enterprise, against the preview). Nobody is at a keyboard. In this mode, these rules
+replace "The agent loop" below.
 
-- One new workflow, `.github/workflows/gate.yml`, on pull requests to `main`, with one job named `Performance gate`.
-- Wait for the Vercel preview with `scripts/wait-preview.sh <commit> <branch>`. Give it the head commit of the pull
-  request (`github.event.pull_request.head.sha`), not the merge commit, and its branch (`github.head_ref`), both through
-  environment variables. It needs no token.
-- Run the test with `gatling/enterprise-action@v1`: token in the secret `GATLING_ENTERPRISE_API_TOKEN`, test ID in the
-  variable `GATLING_SIMULATION_ID`, and `extra_system_properties` set to a JSON object with the preview URL as `baseUrl`.
-- The job fails when the run fails. Give it the smallest permissions that work, and a 20-minute timeout.
-- Branch `ci/performance-gate`, then open a pull request. A human makes the check required and merges.
+**Role "fix"**, when the gate failed:
 
-When the gate blocks an existing pull request: work on its branch, read the failed run with the Gatling MCP server,
-fix the app, push, and let the checks run. Do not open another pull request.
+1. Read the failed run with the Gatling MCP server, the diff of the pull request, and `lib/`.
+2. Keep the intent of the pull request. If it wants a larger model, keep the larger model and make it fit the SLOs.
+   Undoing the change is not a fix.
+3. Change only `lib/` (not `lib/llm.ts`), `api/` or `public/`. The latency model in `lib/llm.ts` tells you if a fix is enough:
+   compute the worst time to first token and response time before you push. Keep 300 ms of margin on the response time
+   for the network.
+4. Run `npm run typecheck` and `npm test`. Make one commit and push it to the branch of the pull request.
+5. Post one short comment on the pull request with `gh pr comment`: the cause, the fix, the numbers you expect.
+   Do not start a Gatling run: the push starts the gate again.
+
+**Role "review"**, when both checks passed:
+
+- Approve only if the change does what the title says, the code is correct and readable, and it treats all requests the
+  same way: nothing that detects a load test, no canned or empty answers.
+- The summary is posted on the pull request: 3 sentences at most, with the reason for the decision.
+- The workflow approves and merges. Do not do it yourself.
 
 ## The agent loop
 
@@ -86,7 +95,7 @@ fix the app, push, and let the checks run. Do not open another pull request.
    commit, push, wait for the new preview, run the test again. Stop after 3 failed fix attempts and ask a human.
 7. When the gate passes, open a pull request to `main` with `gh pr create`. Body: what you changed and why,
    a before/after table (p95, time to first token, input tokens, error rate) and the Gatling Enterprise run IDs.
-   **Never merge.** A human reviews and merges.
+   **Never merge.** A human reviews and merges, or the review job of the pull request does.
 
 ## Reporting
 
