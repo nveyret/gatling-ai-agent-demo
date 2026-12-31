@@ -55,6 +55,7 @@ jobs:
       pull-requests: write
     outputs:
       run_id: ${{ steps.gatling.outputs.run_id }}
+      assertions: ${{ steps.gatling.outputs.run_assertions }}
     steps:
       # The scripts of main, not those of the pull request.
       - uses: actions/checkout@v4
@@ -125,6 +126,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Fix the app
+        id: fix
         uses: anthropics/claude-code-action@v1
         env:
           GATLING_ENTERPRISE_API_TOKEN: ${{ secrets.GATLING_ENTERPRISE_API_TOKEN }}
@@ -136,15 +138,30 @@ jobs:
           prompt: |
             The performance gate failed on pull request ${{ github.event.pull_request.number }}.
             The Gatling Enterprise run is ${{ needs.performance-gate.outputs.run_id }}.
+            Its assertions: ${{ needs.performance-gate.outputs.assertions }}
             Follow "Autonomous pull requests" in CLAUDE.md, role "fix". Nobody will answer questions.
           claude_args: |
             --max-turns 60
             --permission-mode dontAsk
             --mcp-config .mcp.json
-            --allowedTools "Read,Edit,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(npm test:*),Bash(npm run typecheck:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__gatling__runs_read_one,mcp__gatling__runs_read_status,mcp__gatling__runs_read_report_requests,mcp__gatling__runs_read_report_groups,mcp__gatling__runs_read_run_logs"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(npm test:*),Bash(npm run typecheck:*),Bash(npm run slo:check:*),Bash(ls:*),Bash(cat:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__gatling__runs_read_one,mcp__gatling__runs_read_status,mcp__gatling__runs_read_report_requests,mcp__gatling__runs_read_report_groups,mcp__gatling__runs_read_run_logs"
+      - name: Check that a fix was pushed
+        if: always() && steps.fix.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUTION_FILE: ${{ steps.fix.outputs.execution_file }}
+        run: |
+          if [ -f "$EXECUTION_FILE" ]; then
+            jq -r '.[] | select(.type == "result") | "Last message of the agent:\n\(.result // "-")\n\nRefused tools:\n\([.permission_denials[]? | "- \(.tool_name): \(.tool_input.command // .tool_input.file_path // "" | .[0:200])"] | join("\n"))"' "$EXECUTION_FILE" || true
+          fi
+          live=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$HEAD_BRANCH" --jq .object.sha)
+          if [ "$live" = "$HEAD_SHA" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "The agent stopped without a fix. A human has to look at the logs of this job."
+            exit 1
+          fi
 
   agent-review:
-    name: Agent reviews and merges
+    name: Agent review
     needs: [functional-tests, performance-gate]
     # Runs only when both checks passed: a skipped or failed check skips this job.
     runs-on: ubuntu-latest
@@ -157,20 +174,24 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check that only the app changed
+        id: scope
         run: |
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
           other=$(grep -vE '^(lib|api|public)/' <<< "$files" || true)
           other+=$(grep -xF 'lib/llm.ts' <<< "$files" || true)
           if [ -n "$other" ]; then
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "This pull request changes more than the app, so a human has to review it."
-            exit 1
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Both checks passed. This pull request changes more than the app, so a human has to review and merge it."
+          else
+            echo "app_only=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
+        if: steps.scope.outputs.app_only == 'true'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Review the change
         id: review
+        if: steps.scope.outputs.app_only == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -185,6 +206,7 @@ jobs:
             --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*)"
             --json-schema '{"type":"object","properties":{"approve":{"type":"boolean"},"summary":{"type":"string"}},"required":["approve","summary"]}'
       - name: Approve and merge
+        if: steps.scope.outputs.app_only == 'true'
         env:
           REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |

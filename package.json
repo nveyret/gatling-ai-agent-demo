@@ -8,7 +8,8 @@
     "start": "tsx scripts/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
-    "probe": "node scripts/slo-probe.mjs"
+    "probe": "node scripts/slo-probe.mjs",
+    "slo:check": "tsx scripts/slo-check.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
