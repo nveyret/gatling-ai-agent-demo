@@ -20,7 +20,7 @@ the catalog with an LLM.
 - `scripts/wait-preview.sh`: waits until the Vercel preview of a branch serves a commit, and prints its URL.
 - `.github/workflows/pull-request.yml`: the checks and the agents of a pull request.
 - `scripts/slo-check.ts`: quick check of the SLOs on this machine, without load (`npm run slo:check`).
-- `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL (`BASE_URL=... node scripts/slo-probe.mjs`).
+- `scripts/slo-probe.mjs`: single-user check of the LLM SLOs on a URL. For humans, not for the agent.
 
 Every pushed branch gets a Vercel preview deployment. `main` is production.
 
@@ -56,8 +56,10 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 - **Deploy again after every change to the Gatling test.** App changes only need a push and a new preview.
 - Run: with the Gatling MCP server, find the test `Shopping assistant load test` and start it with the system property
   `baseUrl` set to the preview URL of the commit you just pushed.
-- Poll the run status every 30 seconds until it ends. Then read the assertions, the request stats and the run logs
-  (check errors).
+- Poll the run status every 30 seconds until it ends. Then read the assertions and the request stats.
+- **Explain a failed run with the run and the code only.** Compare the measured times with the SLOs, then read
+  `lib/assistant.ts` and `lib/llm.ts` to find the cause. Never send requests to the app yourself, not even one: no `curl`,
+  no `scripts/slo-probe.mjs`. The run logs do not say which check failed. If you can't tell, say so in one sentence.
 
 ## Autonomous pull requests
 
