@@ -56,10 +56,22 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 - **Deploy again after every change to the Gatling test.** App changes only need a push and a new preview.
 - Run: with the Gatling MCP server, find the test `Shopping assistant load test` and start it with the system property
   `baseUrl` set to the preview URL of the commit you just pushed.
-- Poll the run status every 30 seconds until it ends. Then read the assertions and the request stats.
-- **Explain a failed run with the run and the code only.** Compare the measured times with the SLOs, then read
-  `lib/assistant.ts` and `lib/llm.ts` to find the cause. Never send requests to the app yourself, not even one: no `curl`,
-  no `scripts/slo-probe.mjs`. The run logs do not say which check failed. If you can't tell, say so in one sentence.
+- Poll the run status every 30 seconds until it ends.
+
+### Read the results of a run
+
+The results come from Gatling Enterprise, through the Gatling MCP server. Always in this order:
+
+1. `runs_read_one`: the assertions. Each one gives the limit, the measured value, and whether it passed.
+2. `runs_read_report_requests`: the response times (mean, p95, max) and the failed requests of "Ask assistant".
+3. Only then, `lib/assistant.ts` and `lib/llm.ts`: what in the code explains these numbers.
+
+Then report to the human, in 100 words at most: a table of the assertions (limit, measured value, passed or failed), then the
+cause in the code in two or three sentences. Measured values only, no estimates. End there, without a plan for the fix.
+
+- A request that breaks a per-request SLO counts as failed. The results give the number of failed requests, not the name of
+  the check. The code tells which limits the app cannot meet: that is enough, do not look for more proof.
+- **Never send requests to the app yourself, not even one**: no `curl`, no `scripts/slo-probe.mjs`, no script of your own.
 
 ## Autonomous pull requests
 
@@ -70,7 +82,7 @@ human talks to you in Claude Code, follow "The agent loop" below.
 
 **Role "fix"**, when the gate failed or the review asks for a change:
 
-1. Read the failed run with the Gatling MCP server, the diff of the pull request, and `lib/`.
+1. Read the failed run as in "Read the results of a run", the diff of the pull request, and `lib/`.
 2. Keep the intent of the pull request. If it wants a larger model, keep the larger model and make it fit the SLOs.
    Undoing the change is not a fix.
 3. Change only `lib/` (not `lib/llm.ts`), `api/` or `public/`. Prefer the smallest change to the existing functions.
@@ -99,7 +111,7 @@ human talks to you in Claude Code, follow "The agent loop" below.
 2. Write the Gatling test for the SLOs above. Compile it.
 3. Commit and push the branch. Deploy the Gatling test to Gatling Enterprise.
 4. Get the preview URL: `bash scripts/wait-preview.sh`. It waits until the preview of the current branch serves `HEAD`.
-5. Start the test on Gatling Enterprise against that URL and read the results.
+5. Start the test on Gatling Enterprise against that URL. When it ends, follow "Read the results of a run".
 6. If the gate fails: find the cause in the run results and in `lib/assistant.ts`, fix the app, run `npx tsc --noEmit`,
    commit, push, wait for the new preview, run the test again. Stop after 3 failed fix attempts and ask a human.
 7. When the gate passes, open a pull request to `main` with `gh pr create`. Body: what you changed and why,
