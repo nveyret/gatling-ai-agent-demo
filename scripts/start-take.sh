@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the demo back to its starting point before a new take: slow app, no Gatling test, autonomous pull requests on.
+# Puts the demo back to its starting point before a new take: slow app, no Gatling test, autonomous mode off.
 # Run it in a terminal, in the repository:
 #   git fetch origin && bash <(git show origin/demo/one-video:scripts/start-take.sh)
 # It never pushes to main: it opens a pull request and merges it once the functional tests pass.
@@ -8,7 +8,7 @@ REPO="nveyret/gatling-ai-agent-demo"
 START="origin/demo/one-video"
 PRODUCTION="https://gatling-ai-agent-demo.vercel.app"
 RESET_BRANCH="reset/take"
-TAKE_BRANCHES="perf/assistant-load-test better-answers nveyret-patch-1"
+TAKE_BRANCHES="perf/assistant-load-test better-answers nveyret-patch-1 fix/agent-commands"
 
 step() { echo; echo "== $1"; }
 
@@ -24,7 +24,7 @@ VARIABLES=$(gh variable list --repo "$REPO" | cut -f1)
 grep -qx GATLING_SIMULATION_ID <<< "$VARIABLES" || { echo "Missing repository variable: GATLING_SIMULATION_ID" >&2; exit 1; }
 echo "OK"
 
-step "Turning the agents off during the reset"
+step "Turning the autonomous mode off"
 if grep -qx AGENT_LOOP <<< "$VARIABLES"; then gh variable delete AGENT_LOOP --repo "$REPO"; fi
 
 step "Deleting the branches of the previous take"
@@ -68,9 +68,8 @@ for i in $(seq 60); do
 done
 echo "OK"
 
-step "Turning the agents on"
-gh variable set AGENT_LOOP --body on --repo "$REPO"
-
 step "Ready for a new take"
 OTHERS=$(git branch -r --format='%(refname:short)' | grep -vE '^origin(/HEAD|/main|/demo/one-video)?$' || true)
 if [ -n "$OTHERS" ]; then echo "Other branches still on GitHub:"; echo "$OTHERS"; fi
+echo "The autonomous mode is off: no Gatling run starts from GitHub. Before the autonomous part, turn it on:"
+echo "  gh variable set AGENT_LOOP --body on --repo $REPO"
