@@ -2,6 +2,7 @@
 #   1. Functional tests and Performance gate (Gatling Enterprise, against the Vercel preview).
 #   2. The gate fails: an agent reads the run, fixes the app and pushes to the same branch. Back to 1, 3 times at most.
 #   3. Both checks pass: a second agent reviews the change. If it accepts, the pull request is approved and merged.
+#      If it asks for a change, the first agent makes it, and back to 1.
 #
 # Agents cannot change the rules: a pull request that touches anything else than the app is left to a human.
 #
@@ -97,9 +98,11 @@ jobs:
 
   agent-fix:
     name: Agent fixes the app
-    needs: performance-gate
-    # Only when a Gatling run failed, not when the preview or the setup is broken.
-    if: always() && needs.performance-gate.result == 'failure' && needs.performance-gate.outputs.run_id != ''
+    needs: [performance-gate, agent-review]
+    # When a Gatling run failed (not when the preview or the setup is broken), or when the review asks for a change.
+    if: >-
+      always() && needs.performance-gate.outputs.run_id != '' &&
+      (needs.performance-gate.result == 'failure' || needs.agent-review.outputs.approved == 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -113,7 +116,7 @@ jobs:
         run: |
           fixes=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --jq '[.[] | select(.commit.author.name == "claude[bot]")] | length')
           if [ "$fixes" -ge 3 ]; then
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "The gate still fails after 3 fixes. A human has to look at it."
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Still not ready after 3 fixes. A human has to look at it."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -136,9 +139,11 @@ jobs:
           # The push of a fix starts this workflow again, as claude[bot].
           allowed_bots: "claude"
           prompt: |
-            The performance gate failed on pull request ${{ github.event.pull_request.number }}.
+            Pull request ${{ github.event.pull_request.number }} needs a fix.
+            Result of the performance gate: ${{ needs.performance-gate.result }}.
             The Gatling Enterprise run is ${{ needs.performance-gate.outputs.run_id }}.
             Its assertions: ${{ needs.performance-gate.outputs.assertions }}
+            Changes asked by the review, if any: ${{ needs.agent-review.outputs.summary }}
             Follow "Autonomous pull requests" in CLAUDE.md, role "fix". Nobody will answer questions.
           claude_args: |
             --max-turns 60
@@ -170,6 +175,9 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
+    outputs:
+      approved: ${{ steps.decision.outputs.approved }}
+      summary: ${{ steps.decision.outputs.summary }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -205,15 +213,23 @@ jobs:
             --permission-mode dontAsk
             --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*)"
             --json-schema '{"type":"object","properties":{"approve":{"type":"boolean"},"summary":{"type":"string"}},"required":["approve","summary"]}'
-      - name: Approve and merge
+      - name: Approve and merge, or ask for a change
+        id: decision
         if: steps.scope.outputs.app_only == 'true'
         env:
           REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |
-          jq -r '.summary // "The review did not finish. A human has to look at it."' <<< "${REVIEW:-{\}}" > review.md
-          if [ "$(jq -r '.approve // false' <<< "${REVIEW:-{\}}")" != true ]; then
-            gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --request-changes --body-file review.md
+          if ! jq -e 'has("approve") and has("summary")' <<< "$REVIEW" > /dev/null; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "The review did not finish. A human has to look at it."
             exit 1
+          fi
+          approved=$(jq -r .approve <<< "$REVIEW")
+          jq -r .summary <<< "$REVIEW" > review.md
+          echo "approved=$approved" >> "$GITHUB_OUTPUT"
+          echo "summary=$(jq -c .summary <<< "$REVIEW")" >> "$GITHUB_OUTPUT"
+          if [ "$approved" != true ]; then
+            gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --request-changes --body-file review.md
+            exit 0
           fi
           gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --approve --body-file review.md
           # Merges the reviewed commit only: a newer commit goes through the checks first.

@@ -66,12 +66,13 @@ Each user asks one question. Use varied, realistic shopper questions about the c
 reviewed and merged by agents. Any other one is left to a human. These rules are for the agents the workflow starts. If a
 human talks to you in Claude Code, follow "The agent loop" below.
 
-**Role "fix"**, when the gate failed:
+**Role "fix"**, when the gate failed or the review asks for a change:
 
 1. Read the failed run with the Gatling MCP server, the diff of the pull request, and `lib/`.
 2. Keep the intent of the pull request. If it wants a larger model, keep the larger model and make it fit the SLOs.
    Undoing the change is not a fix.
 3. Change only `lib/` (not `lib/llm.ts`), `api/` or `public/`. Prefer the smallest change to the existing functions.
+   Change what is sent to the model, not how questions are understood: no price filter, no list of synonyms.
    The prompt can hold fewer products, but never none: keep the ones that match the question best, with their prices, and
    the list of product types. Make the token budget hold for the longest question the API accepts.
 4. Run `npm run slo:check` until all limits are OK: it measures the app on this machine. Then run `npm run typecheck` and
