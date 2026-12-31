@@ -21,7 +21,18 @@
       "Bash(bash scripts/wait-preview.sh:*)",
       "Bash(curl:*)",
       "Bash(sleep:*)",
-      "Bash(node scripts/slo-probe.mjs:*)"
+      "Bash(node scripts/slo-probe.mjs:*)",
+      "mcp__gatling__locations_read_all",
+      "mcp__gatling__packages_read_all",
+      "mcp__gatling__runs_read_all",
+      "mcp__gatling__runs_read_one",
+      "mcp__gatling__runs_read_report_groups",
+      "mcp__gatling__runs_read_report_requests",
+      "mcp__gatling__runs_read_run_logs",
+      "mcp__gatling__runs_read_status",
+      "mcp__gatling__teams_read_all",
+      "mcp__gatling__tests_read_all",
+      "mcp__gatling__tests_read_one"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -30,8 +41,17 @@
       "Bash(cd gatling && ./mvnw gatling:enterpriseDeploy:*)",
       "Bash(./mvnw -q gatling:enterpriseDeploy:*)",
       "Bash(./mvnw gatling:enterpriseDeploy:*)",
-      "mcp__gatling"
-    ]
+      "mcp__gatling__tests_start_one",
+      "mcp__gatling__tests_create_one",
+      "mcp__gatling__tests_patch_one",
+      "mcp__gatling__tests_delete_one",
+      "mcp__gatling__runs_stop_one",
+      "mcp__gatling__runs_patch_one",
+      "mcp__gatling__runs_create_public_link",
+      "mcp__gatling__source_repositories_create_one",
+      "mcp__gatling__source_repositories_delete_one"
+    ],
+    "defaultMode": "acceptEdits"
   },
   "enableAllProjectMcpServers": true
 }
